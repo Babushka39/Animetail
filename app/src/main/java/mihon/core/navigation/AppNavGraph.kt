@@ -276,6 +276,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     entry<DownloadQueueRoute> {
         DownloadsTab()
     }
+    entry<HistoryRoute> {
+        HistoriesTab(asRoute = true)
+    }
     entry<DownloadedTitlesRoute> { route ->
         DownloadedTitlesScreen(route.anime)
     }

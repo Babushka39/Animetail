@@ -14,9 +14,9 @@ import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.updates.anime.animeUpdatesTab
 import eu.kanade.tachiyomi.ui.updates.manga.mangaUpdatesTab
 import kotlinx.collections.immutable.persistentListOf
-import mihon.core.navigation.DownloadQueueRoute
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.i18n.MR
+import mihon.core.navigation.HistoryRoute
 
 @Composable
 fun UpdatesTab() {
@@ -37,7 +37,7 @@ fun UpdatesTab() {
     )
 
     ResultEffect<Unit>(resultKey = TopLevelRoute.Updates.reselectEventKey) {
-        navigator.push(DownloadQueueRoute)
+        navigator.push(HistoryRoute)
     }
 
     LaunchedEffect(Unit) {

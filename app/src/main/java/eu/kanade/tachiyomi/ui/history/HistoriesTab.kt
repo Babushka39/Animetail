@@ -19,9 +19,9 @@ import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.i18n.MR
 
 @Composable
-fun HistoriesTab() {
+fun HistoriesTab(asRoute: Boolean = false) {
     val context = LocalContext.current
-    val fromMore = currentNavigationStyle() == NavStyle.MOVE_HISTORY_TO_MORE
+    val fromMore = asRoute || currentNavigationStyle() == NavStyle.MOVE_HISTORY_TO_MORE
     // Hoisted for history tab's search bar
     val mangaHistoryViewModel = metroViewModel<MangaHistoryViewModel>()
     val mangaHistoryState by mangaHistoryViewModel.state.collectAsStateWithLifecycle()
