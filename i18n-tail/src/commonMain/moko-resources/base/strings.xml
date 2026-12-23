@@ -933,4 +933,10 @@
     <string name="cast_device_type_samsung">Samsung · %1$s</string>
     <string name="search_history_show_more">Show more</string>
     <string name="search_history_clear_all">Clear all</string>
+
+    <string name="pref_category_long_press">Long press</string>
+    <string name="pref_long_press_gesture">Long press action</string>
+    <string name="long_press_screenshot">Screenshot options</string>
+    <string name="long_press_speed_2x">Hold to play at 2x speed</string>
+    <string name="player_sheets_more_screenshot">Screenshot</string>
 </resources>
