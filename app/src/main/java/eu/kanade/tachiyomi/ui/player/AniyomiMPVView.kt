@@ -34,6 +34,7 @@ import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.ui.player.settings.SubtitleAssOverride
 import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
 import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
+import eu.kanade.tachiyomi.ui.player.utils.applySubtitleScale
 import eu.kanade.tachiyomi.ui.player.utils.applyVideoAspect
 import `is`.xyz.mpv.BaseMPVView
 import `is`.xyz.mpv.KeyMapping
@@ -86,6 +87,8 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         val mpv = mpv ?: return
         if (width <= 0 || height <= 0) return
         mpv.applyVideoAspect(playerPreferences.aspectState().get(), width / height.toDouble())
+        // [SUB-B]
+        mpv.applySubtitleScale(subtitlePreferences, width / height.toDouble())
         // mpv only renders the resized surface with the next frame, so a paused video would keep showing a
         // stale, wrongly sized buffer. Re-decoding the current frame is how mpv itself refreshes paused video.
         if (mpv.getPropertyBoolean("pause") == true && mpv.getPropertyDouble("time-pos") != null) {
@@ -322,6 +325,8 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         mpv?.setOptionString("sub-shadow-offset", subtitlePreferences.shadowOffsetSubtitles().get().toString())
         mpv?.setOptionString("sub-pos", subtitlePreferences.subtitlePos().get().toString())
         mpv?.setOptionString("sub-scale", subtitlePreferences.subtitleFontScale().get().toString())
+        // [SUB-A] ukuran subtitle ngikut tinggi video, bukan tinggi layar. Comment baris ini untuk mematikan.
+        setSafeOptionString("sub-scale-with-window", "no")
     }
 }
 

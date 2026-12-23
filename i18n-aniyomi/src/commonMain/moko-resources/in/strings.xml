@@ -185,6 +185,7 @@
     <string name="player_sheets_sub_misc_title">Lain-lain</string>
     <string name="player_sheets_sub_override_ass">Timpa ASS/SAA subtitles</string>
     <string name="player_sheets_sub_scale">Skala</string>
+    <string name="player_sheets_sub_scale_portrait">Skala potret</string>
     <string name="player_sheets_sub_position">Posisi</string>
     <string name="player_sheets_filters_title">Filters</string>
     <string name="player_sheets_filters_brightness">Pencahayaan</string>

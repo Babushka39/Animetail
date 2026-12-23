@@ -51,6 +51,7 @@ import eu.kanade.tachiyomi.ui.player.controls.CARDS_MAX_WIDTH
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.toFixed
 import eu.kanade.tachiyomi.ui.player.controls.panelCardsColors
 import eu.kanade.tachiyomi.ui.player.settings.SubtitleAssOverride
+import eu.kanade.tachiyomi.ui.player.utils.applySubtitleScale
 import `is`.xyz.mpv.MPV
 import mihon.app.di.appGraph
 import tachiyomi.core.common.preference.deleteAndGet
@@ -139,7 +140,17 @@ fun SubtitlesMiscellaneousCard(mpv: MPV, modifier: Modifier = Modifier) {
                 }
             }
             var subScale by remember {
-                mutableStateOf((mpv.getPropertyDouble("sub-scale") ?: 1.0).toFloat())
+                mutableStateOf(preferences.subtitleFontScale().get())
+            }
+            // Baca dari preference: property sub-scale mpv sekarang bisa sudah dikali skala potrait
+            var portraitScale by remember {
+                mutableStateOf(preferences.subtitlePortraitScale().get())
+            }
+            val applyScale = {
+                val width = mpv.getPropertyInt("osd-width") ?: 0
+                val height = mpv.getPropertyInt("osd-height") ?: 0
+                val aspect = if (width > 0 && height > 0) width / height.toDouble() else 1.0
+                mpv.applySubtitleScale(preferences, aspect)
             }
             var subPos by remember {
                 mutableStateOf(mpv.getPropertyInt("sub-pos") ?: 100)
@@ -151,9 +162,27 @@ fun SubtitlesMiscellaneousCard(mpv: MPV, modifier: Modifier = Modifier) {
                 onChange = {
                     subScale = it
                     preferences.subtitleFontScale().set(it)
-                    mpv.setPropertyDouble("sub-scale", it.toDouble())
+                    applyScale()
                 },
                 max = 5f,
+                icon = {
+                    Icon(
+                        Icons.Default.FormatSize,
+                        null,
+                    )
+                },
+            )
+            // [SUB-B] comment seluruh SliderItem ini untuk menyembunyikan
+            SliderItem(
+                label = stringResource(AYMR.strings.player_sheets_sub_scale_portrait),
+                value = portraitScale,
+                valueText = portraitScale.toFixed(2).toString(),
+                onChange = {
+                    portraitScale = it
+                    preferences.subtitlePortraitScale().set(it)
+                    applyScale()
+                },
+                max = 3f,
                 icon = {
                     Icon(
                         Icons.Default.FormatSize,
@@ -190,10 +219,9 @@ fun SubtitlesMiscellaneousCard(mpv: MPV, modifier: Modifier = Modifier) {
                             subPos = it
                             mpv.setPropertyInt("sub-pos", it)
                         }
-                        preferences.subtitleFontScale().deleteAndGet().let {
-                            subScale = it
-                            mpv.setPropertyDouble("sub-scale", it.toDouble())
-                        }
+                        subScale = preferences.subtitleFontScale().deleteAndGet()
+                        portraitScale = preferences.subtitlePortraitScale().deleteAndGet() // [SUB-B]
+                        applyScale()
                         preferences.overrideSubsASS().deleteAndGet().let {
                             overrideAssSubs = it
                             mpv.setPropertyString("sub-ass-override", it.value)

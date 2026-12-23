@@ -33,6 +33,8 @@ class SubtitlePreferences(
     fun subtitleFont() = preferenceStore.getString("pref_subtitle_font", "sans-serif")
     fun subtitleFontSize() = preferenceStore.getInt("pref_subtitles_font_size", 55)
     fun subtitleFontScale() = preferenceStore.getFloat("pref_sub_scale", 1f)
+    // [SUB-B]
+    fun subtitlePortraitScale() = preferenceStore.getFloat("pref_sub_scale_portrait", 1f)
     fun subtitleBorderSize() = preferenceStore.getInt("pref_sub_border_size", 3)
     fun boldSubtitles() = preferenceStore.getBoolean("pref_bold_subtitles", false)
     fun italicSubtitles() = preferenceStore.getBoolean("pref_italic_subtitles", false)
