@@ -41,6 +41,8 @@ class GlobalMangaSearchViewModel(
         fun create(initialQuery: String, initialExtensionFilter: String?): GlobalMangaSearchViewModel
     }
 
+    override val saveHistory: Boolean get() = true
+
     init {
         extensionFilter = initialExtensionFilter
         if (initialQuery.isNotBlank() || !initialExtensionFilter.isNullOrBlank()) {

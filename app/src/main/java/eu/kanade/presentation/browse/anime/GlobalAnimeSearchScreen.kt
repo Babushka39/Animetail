@@ -4,12 +4,19 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import eu.kanade.presentation.browse.GlobalSearchErrorResultItem
 import eu.kanade.presentation.browse.GlobalSearchLoadingResultItem
 import eu.kanade.presentation.browse.GlobalSearchResultItem
 import eu.kanade.presentation.browse.anime.components.GlobalAnimeSearchCardRow
 import eu.kanade.presentation.browse.anime.components.GlobalAnimeSearchToolbar
+import eu.kanade.presentation.browse.components.SearchSuggestions
+import eu.kanade.presentation.browse.components.hasMoreSuggestions
+import eu.kanade.presentation.browse.components.searchSuggestions
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.AnimeSearchItemResult
 import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.AnimeSearchViewModel
@@ -30,7 +37,16 @@ fun GlobalAnimeSearchScreen(
     onClickSource: (AnimeSource) -> Unit,
     onClickItem: (Anime) -> Unit,
     onLongClickItem: (Anime) -> Unit,
+    searchHistory: List<String>,
+    onDeleteHistory: (String) -> Unit,
+    onClearHistory: () -> Unit,
 ) {
+    var showSuggestions by remember { mutableStateOf(state.searchQuery.isNullOrEmpty()) }
+    var historyExpanded by remember { mutableStateOf(false) }
+    val suggestions = remember(searchHistory, state.searchQuery, historyExpanded) {
+        searchSuggestions(searchHistory, state.searchQuery.orEmpty(), historyExpanded)
+    }
+
     Scaffold(
         topBar = { scrollBehavior ->
             GlobalAnimeSearchToolbar(
@@ -38,8 +54,14 @@ fun GlobalAnimeSearchScreen(
                 progress = state.progress,
                 total = state.total,
                 navigateUp = navigateUp,
-                onChangeSearchQuery = onChangeSearchQuery,
-                onSearch = onSearch,
+                onChangeSearchQuery = {
+                    showSuggestions = true
+                    onChangeSearchQuery(it)
+                },
+                onSearch = {
+                    showSuggestions = false
+                    onSearch(it)
+                },
                 sourceFilter = state.sourceFilter,
                 onChangeSearchFilter = onChangeSearchFilter,
                 onlyShowHasResults = state.onlyShowHasResults,
@@ -48,14 +70,35 @@ fun GlobalAnimeSearchScreen(
             )
         },
     ) { paddingValues ->
-        GlobalSearchContent(
-            items = state.filteredItems,
-            contentPadding = paddingValues,
-            getAnime = getAnime,
-            onClickSource = onClickSource,
-            onClickItem = onClickItem,
-            onLongClickItem = onLongClickItem,
-        )
+        if (showSuggestions && suggestions.isNotEmpty()) {
+            SearchSuggestions(
+                suggestions = suggestions,
+                contentPadding = paddingValues,
+                onClick = {
+                    onChangeSearchQuery(it)
+                    showSuggestions = false
+                    onSearch(it)
+                },
+                onFill = { onChangeSearchQuery(it) },
+                onDelete = onDeleteHistory,
+                showMore = hasMoreSuggestions(searchHistory, state.searchQuery.orEmpty(), historyExpanded),
+                onShowMore = { historyExpanded = true },
+                showClearAll = historyExpanded && state.searchQuery.isNullOrBlank(),
+                onClearAll = {
+                    historyExpanded = false
+                    onClearHistory()
+                },
+            )
+        } else {
+            GlobalSearchContent(
+                items = state.filteredItems,
+                contentPadding = paddingValues,
+                getAnime = getAnime,
+                onClickSource = onClickSource,
+                onClickItem = onClickItem,
+                onLongClickItem = onLongClickItem,
+            )
+        }
     }
 }
 

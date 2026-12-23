@@ -26,6 +26,7 @@ fun GlobalMangaSearchScreen(
             create(initialQuery = searchQuery, initialExtensionFilter = extensionFilter)
         }
     val state by viewModel.state.collectAsState()
+    val searchHistory by viewModel.searchHistory.collectAsState()
     var showSingleLoadingScreen by remember {
         mutableStateOf(
             searchQuery.isNotEmpty() && !extensionFilter.isNullOrEmpty() && state.total == 1,
@@ -66,6 +67,9 @@ fun GlobalMangaSearchScreen(
             },
             onClickItem = { navigator.push(MangaRoute(it.id, true)) },
             onLongClickItem = { navigator.push(MangaRoute(it.id, true)) },
+            searchHistory = searchHistory,
+            onDeleteHistory = viewModel::deleteHistory,
+            onClearHistory = viewModel::clearHistory,
         )
     }
 }

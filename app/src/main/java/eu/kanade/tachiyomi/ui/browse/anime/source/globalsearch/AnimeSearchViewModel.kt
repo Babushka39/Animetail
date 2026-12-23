@@ -20,10 +20,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -81,6 +83,20 @@ abstract class AnimeSearchViewModel(
         }
     }
 
+    /** Hanya Global*SearchViewModel yang mengaktifkan ini (migration search tidak boleh menyimpan history). */
+    protected open val saveHistory: Boolean get() = false
+
+    val searchHistory: StateFlow<List<String>> = preferences.animeSearchHistory.changes()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, preferences.animeSearchHistory.get())
+
+    fun deleteHistory(query: String) {
+        preferences.removeAnimeSearchHistory(query)
+    }
+
+    fun clearHistory() {
+        preferences.clearAnimeSearchHistory()
+    }
+
     @Composable
     fun getAnime(initialAnime: Anime): androidx.compose.runtime.State<Anime> {
         return produceState(initialValue = initialAnime) {
@@ -135,6 +151,7 @@ abstract class AnimeSearchViewModel(
         val sourceFilter = state.value.sourceFilter
 
         if (query.isNullOrBlank()) return
+        if (saveHistory) preferences.addAnimeSearchHistory(query)
         val sameQuery = this.lastQuery == query
         if (sameQuery && this.lastSourceFilter == sourceFilter) return
 

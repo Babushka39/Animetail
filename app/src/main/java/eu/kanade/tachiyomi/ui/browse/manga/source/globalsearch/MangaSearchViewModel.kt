@@ -16,9 +16,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -77,6 +79,20 @@ abstract class MangaSearchViewModel(
         }
     }
 
+    /** Hanya Global*SearchViewModel yang mengaktifkan ini (migration search tidak boleh menyimpan history). */
+    protected open val saveHistory: Boolean get() = false
+
+    val searchHistory: StateFlow<List<String>> = preferences.mangaSearchHistory.changes()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, preferences.mangaSearchHistory.get())
+
+    fun deleteHistory(query: String) {
+        preferences.removeMangaSearchHistory(query)
+    }
+
+    fun clearHistory() {
+        preferences.clearMangaSearchHistory()
+    }
+
     @Composable
     fun getManga(initialManga: Manga): androidx.compose.runtime.State<Manga> {
         return produceState(initialValue = initialManga) {
@@ -132,6 +148,7 @@ abstract class MangaSearchViewModel(
         val sourceFilter = state.value.sourceFilter
 
         if (query.isNullOrBlank()) return
+        if (saveHistory) preferences.addMangaSearchHistory(query)
         val sameQuery = this.lastQuery == query
         if (sameQuery && this.lastSourceFilter == sourceFilter) return
 

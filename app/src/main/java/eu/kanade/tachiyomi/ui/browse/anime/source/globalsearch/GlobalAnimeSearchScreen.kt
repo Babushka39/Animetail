@@ -31,6 +31,7 @@ fun GlobalAnimeSearchScreen(
         create(searchQuery, extensionFilter)
     }
     val state by viewModel.state.collectAsState()
+    val searchHistory by viewModel.searchHistory.collectAsState()
     var showSingleLoadingScreen by remember {
         mutableStateOf(
             searchQuery.isNotEmpty() && !extensionFilter.isNullOrEmpty() && state.total == 1,
@@ -79,5 +80,8 @@ fun GlobalAnimeSearchScreen(
         },
         onClickItem = { navigator.push(AnimeRoute(it.id, true)) },
         onLongClickItem = { navigator.push(AnimeRoute(it.id, true)) },
+        searchHistory = searchHistory,
+        onDeleteHistory = viewModel::deleteHistory,
+        onClearHistory = viewModel::clearHistory,
     )
 }

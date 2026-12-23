@@ -60,6 +60,54 @@ class SourcePreferences(
 
     val hideInLibraryItems: Preference<Boolean> = preferenceStore.getBoolean("browse_hide_in_library_items", false)
 
+    val animeSearchHistory: Preference<List<String>> = preferenceStore.getObjectFromString(
+        "global_anime_search_history",
+        emptyList(),
+        { it.joinToString("\n") },
+        { if (it.isEmpty()) emptyList() else it.split("\n") },
+    )
+
+    val mangaSearchHistory: Preference<List<String>> = preferenceStore.getObjectFromString(
+        "global_manga_search_history",
+        emptyList(),
+        { it.joinToString("\n") },
+        { if (it.isEmpty()) emptyList() else it.split("\n") },
+    )
+
+    fun addAnimeSearchHistory(query: String) {
+        val q = query.trim().replace('\n', ' ')
+        if (q.isEmpty()) return
+        animeSearchHistory.set(
+            (listOf(q) + animeSearchHistory.get().filterNot { it.equals(q, ignoreCase = true) })
+                .take(MAX_SEARCH_HISTORY),
+        )
+    }
+
+    fun addMangaSearchHistory(query: String) {
+        val q = query.trim().replace('\n', ' ')
+        if (q.isEmpty()) return
+        mangaSearchHistory.set(
+            (listOf(q) + mangaSearchHistory.get().filterNot { it.equals(q, ignoreCase = true) })
+                .take(MAX_SEARCH_HISTORY),
+        )
+    }
+
+    fun removeAnimeSearchHistory(query: String) {
+        animeSearchHistory.set(animeSearchHistory.get() - query)
+    }
+
+    fun removeMangaSearchHistory(query: String) {
+        mangaSearchHistory.set(mangaSearchHistory.get() - query)
+    }
+
+    fun clearAnimeSearchHistory() {
+        animeSearchHistory.set(emptyList())
+    }
+
+    fun clearMangaSearchHistory() {
+        mangaSearchHistory.set(emptyList())
+    }
+
     val lastUsedSource: Preference<Long> = preferenceStore.getLong(
         Preference.appStateKey("last_catalogue_source"),
         -1,
@@ -155,4 +203,8 @@ class SourcePreferences(
     val migrationSources: Preference<List<Long>> = migrationMangaSources
 
     val migrationFlags: Preference<Int> = preferenceStore.getInt("migration_flags", 0b11111)
+
+    private companion object {
+        const val MAX_SEARCH_HISTORY = 50
+    }
 }

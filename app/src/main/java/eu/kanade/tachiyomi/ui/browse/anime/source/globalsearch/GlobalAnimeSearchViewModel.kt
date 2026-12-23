@@ -41,6 +41,8 @@ class GlobalAnimeSearchViewModel(
         fun create(initialQuery: String, initialExtensionFilter: String?): GlobalAnimeSearchViewModel
     }
 
+    override val saveHistory: Boolean get() = true
+
     init {
         extensionFilter = initialExtensionFilter
         if (initialQuery.isNotBlank() || !initialExtensionFilter.isNullOrBlank()) {
