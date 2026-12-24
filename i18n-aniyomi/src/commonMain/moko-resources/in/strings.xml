@@ -529,4 +529,5 @@
     <string name="show_episode_previews">Thumbnail Episode</string>
     <string name="show_episode_summaries">Episode ringkasan</string>
     <string name="action_gallery_view">Tampilan galeri</string>
+    <string name="gallery_page_count">%1$d halaman</string>
 </resources>

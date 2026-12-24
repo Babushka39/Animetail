@@ -688,7 +688,7 @@ class ReaderActivity : BaseActivity() {
         }
 
         val onDismissRequest = viewModel::closeDialog
-        if (state.isLoadingAdjacentChapter) {
+        if (state.isLoadingAdjacentChapter && state.dialog != ReaderViewModel.Dialog.Gallery) {
             AlertDialog(
                 onDismissRequest = {},
                 confirmButton = {},
@@ -788,6 +788,12 @@ class ReaderActivity : BaseActivity() {
                 ReaderGalleryDialog(
                     pages = pages,
                     currentPageIndex = (state.currentPage - 1).coerceAtLeast(0),
+                    chapterTitle = state.viewerChapters?.currChapter?.chapter?.name.orEmpty(),
+                    hasPreviousChapter = state.viewerChapters?.prevChapter != null,
+                    hasNextChapter = state.viewerChapters?.nextChapter != null,
+                    isLoadingChapter = state.isLoadingAdjacentChapter,
+                    onPreviousChapter = ::loadPreviousChapter,
+                    onNextChapter = ::loadNextChapter,
                     onPageClick = { page: ReaderPage ->
                         viewModel.closeDialog()
                         moveToPageIndex(page.index)

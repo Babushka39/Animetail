@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,9 +26,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,6 +54,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -59,6 +65,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.FastScrollLazyVerticalGrid
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -69,9 +76,16 @@ private const val CACHE_BYTES = 24 * 1024 * 1024
 fun ReaderGalleryDialog(
     pages: List<ReaderPage>,
     currentPageIndex: Int,
+    chapterTitle: String,
+    hasPreviousChapter: Boolean,
+    hasNextChapter: Boolean,
+    isLoadingChapter: Boolean,
+    onPreviousChapter: () -> Unit,
+    onNextChapter: () -> Unit,
     onPageClick: (ReaderPage) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
+    var chapterChanged by remember { mutableStateOf(false) }
     val cache = remember(pages) {
         object : LruCache<Int, ImageBitmap>(CACHE_BYTES) {
             override fun sizeOf(key: Int, value: ImageBitmap) = value.asAndroidBitmap().byteCount
@@ -88,27 +102,95 @@ fun ReaderGalleryDialog(
                 .background(Color.Black.copy(alpha = 0.92f))
                 .safeDrawingPadding(),
         ) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                IconButton(onClick = onDismissRequest, modifier = Modifier.align(Alignment.CenterEnd)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(
+                    onClick = {
+                        chapterChanged = true
+                        onPreviousChapter()
+                    },
+                    enabled = hasPreviousChapter && !isLoadingChapter,
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
+                        stringResource(MR.strings.action_previous_chapter),
+                        tint = Color.White.copy(alpha = if (hasPreviousChapter && !isLoadingChapter) 1f else 0.3f),
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = chapterTitle,
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (!isLoadingChapter) {
+                        Text(
+                            text = stringResource(AYMR.strings.gallery_page_count, pages.size),
+                            color = Color.White.copy(alpha = 0.7f),
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = {
+                        chapterChanged = true
+                        onNextChapter()
+                    },
+                    enabled = hasNextChapter && !isLoadingChapter,
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        stringResource(MR.strings.action_next_chapter),
+                        tint = Color.White.copy(alpha = if (hasNextChapter && !isLoadingChapter) 1f else 0.3f),
+                    )
+                }
+                IconButton(onClick = onDismissRequest) {
                     Icon(Icons.Outlined.Close, stringResource(MR.strings.action_close), tint = Color.White)
                 }
             }
-            FastScrollLazyVerticalGrid(
-                columns = GridCells.Adaptive(150.dp),
-                state = rememberLazyGridState(
-                    initialFirstVisibleItemIndex = currentPageIndex.coerceIn(0, pages.lastIndex.coerceAtLeast(0)),
-                ),
-                contentPadding = PaddingValues(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(pages, key = { it.index }) { page ->
-                    GalleryItem(
-                        page = page,
-                        cache = cache,
-                        isCurrent = page.index == currentPageIndex,
-                        onClick = { onPageClick(page) },
-                    )
+            if (isLoadingChapter) {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(150.dp),
+                    contentPadding = PaddingValues(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    userScrollEnabled = false,
+                ) {
+                    items(6) {
+                        Box(modifier = Modifier.aspectRatio(9f / 16f)) { Skeleton() }
+                    }
+                }
+            } else {
+                key(pages) {
+                    FastScrollLazyVerticalGrid(
+                        columns = GridCells.Adaptive(150.dp),
+                        state = rememberLazyGridState(
+                            initialFirstVisibleItemIndex = if (chapterChanged) {
+                                0
+                            } else {
+                                currentPageIndex.coerceIn(0, pages.lastIndex.coerceAtLeast(0))
+                            },
+                        ),
+                        contentPadding = PaddingValues(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(pages, key = { it.index }) { page ->
+                            GalleryItem(
+                                page = page,
+                                cache = cache,
+                                isCurrent = page.index == currentPageIndex,
+                                onClick = { onPageClick(page) },
+                            )
+                        }
+                    }
                 }
             }
         }
