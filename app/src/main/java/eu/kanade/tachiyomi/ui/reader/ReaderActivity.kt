@@ -154,6 +154,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
 import kotlin.time.Duration.Companion.seconds
+import eu.kanade.presentation.reader.ReaderGalleryDialog
 
 @Suppress("LargeClass")
 class ReaderActivity : BaseActivity() {
@@ -602,6 +603,7 @@ class ReaderActivity : BaseActivity() {
             onClickTopAppBar = ::openMangaScreen,
             bookmarked = state.bookmarked,
             onToggleBookmarked = viewModel::toggleChapterBookmark,
+            onOpenGallery = viewModel::openGalleryDialog,
             onOpenInWebView = ::openChapterInWebView.takeIf { isHttpSource },
             onOpenInBrowser = ::openChapterInBrowser.takeIf { isHttpSource },
             onShare = ::shareChapter.takeIf { isHttpSource },
@@ -780,6 +782,19 @@ class ReaderActivity : BaseActivity() {
                 title = { Text(text = stringResource(TLMR.strings.eh_retry_all_help)) },
                 text = { Text(text = stringResource(TLMR.strings.eh_retry_all_help_message)) },
             )
+
+            is ReaderViewModel.Dialog.Gallery -> {
+                val pages = state.viewerChapters?.currChapter?.pages.orEmpty()
+                ReaderGalleryDialog(
+                    pages = pages,
+                    currentPageIndex = (state.currentPage - 1).coerceAtLeast(0),
+                    onPageClick = { page: ReaderPage ->
+                        viewModel.closeDialog()
+                        moveToPageIndex(page.index)
+                    },
+                    onDismissRequest = viewModel::closeDialog,
+                )
+            }
 
             // SY <--
 

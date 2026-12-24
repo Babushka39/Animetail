@@ -17,9 +17,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import mihon.data.cache.ChapterCache
 import java.io.FileNotFoundException
 import java.util.concurrent.ConcurrentHashMap
@@ -42,10 +45,14 @@ internal class HttpPageLoader(
     private val chunkProcessLock = Any()
     private var chunkProcessJob: Job? = null
     private val downloadJobs = ConcurrentHashMap<Int, Job>()
+    private val gallerySemaphore = Semaphore(2)
 
     // SY -->
     private val dataSaver = DataSaver(source, sourcePreferences, networkHelper)
     // SY <--
+
+    // Semaphore to limit the number of concurrent thumbnail loads
+    private val thumbnailLoadSemaphore = Semaphore(1)
 
     override var isLocal: Boolean = false
 
@@ -108,6 +115,21 @@ internal class HttpPageLoader(
         val pageIndex = page.index
         downloadJobs.remove(pageIndex)?.cancel()
         scope.launch { internalLoadPage(page, force = true) }.trackAsDownloadJob(pageIndex)
+    }
+
+    override suspend fun loadThumbnailPage(page: ReaderPage) = withContext(Dispatchers.IO) {
+        val imageUrl = page.imageUrl
+        if (page.status == Page.State.READY && imageUrl != null && !chapterCache.isImageInCache(imageUrl)) {
+            page.status = Page.State.QUEUE
+        }
+
+        gallerySemaphore.withPermit {
+            // The reader may cancel a job we're waiting on, which puts the page back in the queue
+            while (!isRecycled && page.status != Page.State.READY && page.status != Page.State.ERROR) {
+                launchLoadOnce(page)?.join()
+                if (page.status != Page.State.READY && page.status != Page.State.ERROR) delay(200)
+            }
+        }
     }
 
     override fun recycle() {

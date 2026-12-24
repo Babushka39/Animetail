@@ -30,6 +30,12 @@ abstract class PageLoader {
     open suspend fun loadPage(page: ReaderPage) {}
 
     /**
+     * Loads a single page for the gallery grid, without reordering or cancelling the reader's queue.
+     * Local loaders already have their streams ready, so the default does nothing.
+     */
+    open suspend fun loadThumbnailPage(page: ReaderPage) {}
+
+    /**
      * Retries the given [page] in case it failed to load. This method only makes sense when an
      * online source is used.
      */

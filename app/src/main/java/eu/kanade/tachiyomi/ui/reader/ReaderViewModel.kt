@@ -1085,6 +1085,10 @@ class ReaderViewModel(
         mutableState.update { it.copy(dialog = Dialog.Settings) }
     }
 
+    fun openGalleryDialog() {
+        mutableState.update { it.copy(dialog = Dialog.Gallery) }
+    }
+
     fun closeDialog() {
         mutableState.update { it.copy(dialog = null) }
     }
@@ -1368,6 +1372,7 @@ class ReaderViewModel(
         data object AutoScrollHelp : Dialog
         data object RetryAllHelp : Dialog
         data object BoostPageHelp : Dialog
+        data object Gallery : Dialog
     }
 
     sealed interface Event {

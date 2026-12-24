@@ -642,4 +642,5 @@
     <string name="trakt_select_season">Select Trakt season</string>
     <string name="trakt_season_episodes">%1$s (%2$d episodes)</string>
     <string name="trakt_all_seasons">All Seasons</string>
+    <string name="action_gallery_view">Gallery view</string>
 </resources>

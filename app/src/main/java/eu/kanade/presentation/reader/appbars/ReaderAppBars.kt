@@ -46,6 +46,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -65,6 +66,7 @@ fun ReaderAppBars(
     onClickTopAppBar: () -> Unit,
     bookmarked: Boolean,
     onToggleBookmarked: () -> Unit,
+    onOpenGallery: () -> Unit,
     onOpenInWebView: (() -> Unit)?,
     onOpenInBrowser: (() -> Unit)?,
     onShare: (() -> Unit)?,
@@ -155,6 +157,12 @@ fun ReaderAppBars(
                                                     Icons.Outlined.BookmarkBorder
                                                 },
                                                 onClick = onToggleBookmarked,
+                                            ),
+                                        )
+                                        add(
+                                            AppBar.OverflowAction(
+                                                title = stringResource(AYMR.strings.action_gallery_view),
+                                                onClick = onOpenGallery,
                                             ),
                                         )
                                         onOpenInWebView?.let {
