@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.ui.player.cast.CastBackend
 import eu.kanade.tachiyomi.ui.player.cast.CastControls
 import eu.kanade.tachiyomi.ui.player.cast.CastSendMode
 import eu.kanade.tachiyomi.ui.player.utils.ChapterSkipMode
+import kotlinx.serialization.json.Json
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
 
@@ -55,6 +56,12 @@ class PlayerPreferences(
     fun hosterPriority() = preferenceStore.getString("pref_hoster_priority", "")
     fun disabledHosters() = preferenceStore.getString("pref_disabled_hosters", "")
     fun videoOptionPriority() = preferenceStore.getString("pref_video_option_priority", "")
+    internal fun serverVariantOrder(key: String) = preferenceStore.getObject(
+        key = "pref_server_variant_order|$key",
+        defaultValue = emptyList<String>(),
+        serializer = { Json.encodeToString(it) },
+        deserializer = { Json.decodeFromString<List<String>>(it) },
+    )
     fun disabledVideoOptions() = preferenceStore.getString("pref_disabled_video_options", "")
     fun hosterCacheMinutes() = preferenceStore.getInt("pref_hoster_cache_minutes", 120)
     fun hosterListCacheMinutes() = preferenceStore.getInt("pref_hoster_list_cache_minutes", 1440)
@@ -72,6 +79,7 @@ class PlayerPreferences(
     fun clearVideoCacheWhenDone() = preferenceStore.getBoolean("pref_clear_video_cache_when_done", true)
     fun fastVideoStart() = preferenceStore.getBoolean("pref_fast_video_start", true)
     fun retryFailedVideoParts() = preferenceStore.getBoolean("pref_retry_failed_video_parts", true)
+    fun reloadLinksWhenNoneWork() = preferenceStore.getBoolean("pref_reload_links_when_none_work", true)
 
     // Display
 
@@ -142,10 +150,19 @@ class PlayerPreferences(
     /** Keeps the cast speed for the next connection instead of starting each one at 1x. */
     fun castRememberSpeed() = preferenceStore.getBoolean("pref_cast_remember_speed", false)
 
+    /** The first time of the cast controls counts down instead of up. */
+    fun castStartTimeRemaining() = preferenceStore.getBoolean("pref_cast_start_time_remaining", false)
+
+    /** The second time of the cast controls shows what is left instead of the length. */
+    fun castEndTimeRemaining() = preferenceStore.getBoolean("pref_cast_end_time_remaining", false)
+
     /** Direct casting plays the next queued episode when one ends. */
     fun castQueueAutoplay() = preferenceStore.getBoolean("pref_cast_queue_autoplay", true)
 
     fun castRetryOtherServer() = preferenceStore.getBoolean("pref_cast_retry_other_server", true)
+
+    /** Sending the episode the device already plays opens its controls instead of loading it again. */
+    fun castContinueSameEpisode() = preferenceStore.getBoolean("pref_cast_continue_same_episode", true)
 
     /** Keeps the Google Cast queue when the connection drops on its own, so it can be resumed. */
     fun castKeepQueueOnDrop() = preferenceStore.getBoolean("pref_cast_keep_queue_on_drop", true)

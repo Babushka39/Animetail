@@ -714,17 +714,22 @@ fun PlayerControls(
             expandedState = expandedState,
             selectedVideoIndex = selectedHosterVideoIndex,
             onClickHoster = viewModel::onHosterClicked,
+            onReloadHoster = viewModel::onHosterReloadClicked,
             onClickVideo = viewModel::onVideoClicked,
             onDownloadVideo = viewModel::onVideoDownloadClicked,
+            onCheckVideo = viewModel::checkFailedVideo,
             videoDownload = videoDownload,
             onCancelDownload = viewModel::cancelEpisodeDownload,
             onReloadHosters = viewModel::reloadHostersWithoutCache,
+            prioritySourceName = currentSource?.name,
+            prioritySourceId = currentSource?.id,
             onEditHosterPriority = { viewModel.showSheet(Sheets.HosterPriority) },
             disabledHosters = disabledHosters,
             videoOptionOrder = remember(videoOptionOrderPref) { HosterPriority.parseNames(videoOptionOrderPref) },
             disabledVideoOptions = remember(disabledVideoOptionsPref) {
                 HosterPriority.parseNames(disabledVideoOptionsPref).toSet()
             },
+            onCancelHosterPriority = { viewModel.showSheet(Sheets.QualityTracks) },
             onSaveHosterPriority = { choice ->
                 viewModel.updateHosterPriority(choice)
                 viewModel.showSheet(Sheets.QualityTracks)

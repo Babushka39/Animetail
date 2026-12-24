@@ -8,12 +8,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -98,6 +103,8 @@ import eu.kanade.tachiyomi.ui.player.cast.components.google.GoogleCastQueueSheet
 import eu.kanade.tachiyomi.ui.player.cast.components.google.GoogleCastVolumeSheet
 import eu.kanade.tachiyomi.ui.player.cast.components.google.rememberGoogleCastQueue
 import eu.kanade.tachiyomi.ui.player.cast.components.volume.volumeIcon
+import eu.kanade.tachiyomi.ui.player.cast.seekBy
+import eu.kanade.tachiyomi.ui.player.cast.shownSpeed
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import logcat.LogPriority
@@ -105,7 +112,6 @@ import logcat.logcat
 import mihon.app.di.appGraph
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
-import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 @SuppressLint("DefaultLocale")
@@ -204,7 +210,7 @@ fun ExpandedControllerScreen(
                     duration = receiverDuration(safeClient)
                     showMetadataOf(safeClient)
                     mediaStatus = safeClient.mediaStatus
-                    safeClient.mediaStatus?.playbackRate?.takeIf { it > 0 }?.let { currentSpeed = it.toFloat() }
+                    currentSpeed = shownSpeed(safeClient.mediaStatus?.playbackRate?.toFloat(), castSpeed.current)
                 }
             }
 
@@ -264,6 +270,11 @@ fun ExpandedControllerScreen(
             lifecycleOwner.lifecycle.removeObserver(observer)
             client?.unregisterCallback(mediaCallback)
         }
+    }
+
+    // Statuses are ignored while a video is stopped, so the one of a video sent again may have been missed.
+    LaunchedEffect(stoppedMedia) {
+        if (stoppedMedia == null) mediaCallback.onStatusUpdated()
     }
 
     // Callbacks bring metadata changes; this slow check only covers one that got lost.
@@ -375,7 +386,10 @@ fun ExpandedControllerScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                    )
+                    .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 Box(
@@ -405,23 +419,10 @@ fun ExpandedControllerScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 2.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                text = formatDuration(dragPosition?.toLong() ?: currentPosition),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = formatDuration(duration),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        CastTimeLabels(
+                            positionSeconds = (dragPosition?.toLong() ?: currentPosition) / 1000.0,
+                            durationSeconds = duration / 1000.0,
+                        )
 
                         Box(
                             modifier = Modifier
@@ -474,13 +475,7 @@ fun ExpandedControllerScreen(
                         }
                         FilledIconButton(
                             enabled = hasMedia && stoppedMedia == null,
-                            onClick = {
-                                client?.seek(
-                                    MediaSeekOptions.Builder()
-                                        .setPosition(currentPosition - 10000)
-                                        .build(),
-                                )
-                            },
+                            onClick = { client?.seekBy(-10_000L) },
                             colors = IconButtonDefaults.filledIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             ),
@@ -542,13 +537,7 @@ fun ExpandedControllerScreen(
 
                         FilledIconButton(
                             enabled = hasMedia && stoppedMedia == null,
-                            onClick = {
-                                client?.seek(
-                                    MediaSeekOptions.Builder()
-                                        .setPosition(currentPosition + 30000)
-                                        .build(),
-                                )
-                            },
+                            onClick = { client?.seekBy(30_000L) },
                             colors = IconButtonDefaults.filledIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             ),
@@ -942,17 +931,6 @@ private fun TrackItem(
 }
 
 @SuppressLint("DefaultLocale")
-private fun formatDuration(milliseconds: Long): String {
-    val hours = TimeUnit.MILLISECONDS.toHours(milliseconds)
-    val minutes = TimeUnit.MILLISECONDS.toMinutes(milliseconds) % 60
-    val seconds = TimeUnit.MILLISECONDS.toSeconds(milliseconds) % 60
-
-    return when {
-        hours > 0 -> String.format("%d:%02d:%02d", hours, minutes, seconds)
-        else -> String.format("%02d:%02d", minutes, seconds)
-    }
-}
-
 // The receiver knows the real length once it opens the stream; the sender's value is only an
 // estimate taken from the local player and is 0 when it hadn't loaded the video yet. Both are -1
 // while unknown.
