@@ -150,6 +150,10 @@ class LibraryPreferences(
     val newShowUpdatesCount: Preference<Boolean> = preferenceStore.getBoolean("library_show_updates_count", true)
     val newUpdatesCount: Preference<Int> = preferenceStore.getInt("library_unread_updates_count", 0)
 
+    val confirmLibraryRemoval: Preference<Boolean> = preferenceStore.getBoolean("pref_confirm_library_removal", true)
+
+    val confirmDatabaseClear: Preference<Boolean> = preferenceStore.getBoolean("pref_confirm_database_clear", true)
+
     val showProgressBanner: Preference<Boolean> = preferenceStore.getBoolean("library_show_progress_banner", true)
 
     val progressBannerStyle: Preference<ProgressBannerStyle> = preferenceStore.getEnum(
@@ -187,14 +191,12 @@ class LibraryPreferences(
         ::deserializeCategorySeeds,
     )
 
-    /** Seed efektif untuk sebuah category: seed miliknya kalau ada, kalau tidak seed global. */
     fun animeRandomSeedFor(categoryId: Long): Int =
         randomAnimeCategorySeeds.get()[categoryId] ?: randomAnimeSortSeed.get()
 
     fun mangaRandomSeedFor(categoryId: Long): Int =
         randomMangaCategorySeeds.get()[categoryId] ?: randomMangaSortSeed.get()
 
-    /** Acak ulang hanya satu category. */
     fun reshuffleAnimeCategory(categoryId: Long) {
         randomAnimeCategorySeeds.set(randomAnimeCategorySeeds.get() + (categoryId to Random.nextInt()))
     }

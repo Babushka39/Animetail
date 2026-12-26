@@ -30,10 +30,8 @@ class SetSortModeForAnimeCategory(
         val flags = (category?.flags ?: 0) + type + direction
         if (type == AnimeLibrarySort.Type.Random) {
             if (category != null && preferences.categorizedDisplaySettings.get()) {
-                // Hanya category ini yang berubah, category random lain tetap
                 preferences.reshuffleAnimeCategory(category.id)
             } else {
-                // Sort berlaku untuk semua category: acak ulang semua, buang seed per category
                 preferences.randomAnimeSortSeed.set(Random.nextInt())
                 preferences.randomAnimeCategorySeeds.set(emptyMap())
             }

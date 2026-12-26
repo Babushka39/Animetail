@@ -165,7 +165,6 @@ fun MoreSheet(
                     }
                     if (showScreenshotButton) {
                         val screenWidthDp = LocalConfiguration.current.screenWidthDp
-                        // Direset tiap lebar layar berubah (rotasi), jadi di landscape label bisa muncul lagi.
                         var showScreenshotLabel by remember(screenWidthDp) { mutableStateOf(true) }
 
                         if (showScreenshotLabel) {

@@ -30,10 +30,8 @@ class SetSortModeForMangaCategory(
         val flags = (category?.flags ?: 0) + type + direction
         if (type == MangaLibrarySort.Type.Random) {
             if (category != null && preferences.categorizedDisplaySettings.get()) {
-                // Hanya category ini yang berubah, category random lain tetap
                 preferences.reshuffleMangaCategory(category.id)
             } else {
-                // Sort berlaku untuk semua category: acak ulang semua, buang seed per category
                 preferences.randomMangaSortSeed.set(Random.nextInt())
                 preferences.randomMangaCategorySeeds.set(emptyMap())
             }
